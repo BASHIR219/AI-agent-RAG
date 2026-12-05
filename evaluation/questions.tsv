@@ -1,0 +1,41 @@
+id	question	previous_question	standalone	source	evidence
+01	How many casual leave days do employees get per year?			leave_policy.txt	Every employee at Zorvex Technologies gets 12 days of casual leave per year.
+02	How much earned leave can I carry forward to the next year?			leave_policy.txt	Up to 30 days of earned leave can be carried forward to the next year.
+03	When do I need proof from a doctor for sick leave?			leave_policy.txt	A medical certificate is required if sick leave exceeds 2 consecutive days.
+04	How much paternity leave is available and when must I use it?			leave_policy.txt	Paternity leave is 10 working days and must be taken within 3 months of the child's birth.
+05	Where do I apply for leave and who signs off?			leave_policy.txt	Leave must be applied for in the Zorvex PeopleHub portal and approved by the reporting manager.
+06	What are the company's core working hours?			hr_docs.txt	Core working hours at Zorvex are 10 AM to 4 PM.
+07	What is the weekly work-from-home allowance and who approves it?			hr_docs.txt	Employees can work from home up to 2 days a week with manager approval.
+08	How long does a new hire have a buddy?			hr_docs.txt	A buddy is assigned for the first 30 days.
+09	In which months do performance reviews happen?			hr_docs.txt	Performance reviews happen twice a year, in April and October.
+10	What notice period applies in the first six months?			hr_docs.txt	Employees in the first 6 months of service have a notice period of 30 days.
+11	What is the amount of family floater health insurance?			medical_policy.txt	Every employee and their family is covered under a family floater health insurance of 5 lakh rupees.
+12	After discharge from a non-network hospital, when is a reimbursement claim due?			medical_policy.txt	For other hospitals, reimbursement claims must be submitted within 30 days of discharge.
+13	What proof and approval are required for long medical leave?			medical_policy.txt	A doctor's certificate and HR approval are required.
+14	What is the childbirth hospitalization coverage limit?			medical_policy.txt	Hospitalization for childbirth is covered up to 75,000 rupees.
+15	Does insurance pay for dental or eye treatment?			medical_policy.txt	Dental and eye treatment are not covered by the insurance.
+16	What steps are in the interview process?			hiring_process.txt	Candidates go through 5 stages: resume screening, technical round 1, technical round 2, managerial round and HR round.
+17	How much time do candidates have to accept an offer?			hiring_process.txt	A candidate has 7 days to accept the offer.
+18	What is the employee referral bonus and when is it paid?			hiring_process.txt	Employees who refer a candidate that joins get a referral bonus of 25,000 rupees, paid after the new joiner completes 90 days.
+19	How soon after joining do I receive a laptop?			hiring_process.txt	New joiners receive a laptop within one day of joining.
+20	How many pull request approvals do I need before merging?			tech_docs.txt	Every pull request needs 2 approvals before merging.
+21	When can we deploy to production?			tech_docs.txt	Production deployments are allowed on Tuesdays and Thursdays between 11 AM and 4 PM.
+22	What format should I use when naming a bugfix branch?			tech_docs.txt	Branches are named feature/short-description or bugfix/ticket-id.
+23	When is the on-call handover?			tech_docs.txt	The handover happens every Monday at 10 AM, and the outgoing engineer writes a short handover note.
+24	When must I submit travel expense claims, and what should be attached?			travel_expenses.txt	Submit expense claims within 30 days of the trip with all receipts attached.
+25	When does an employee need approval for business class on a flight?			travel_expenses.txt	Business class needs approval from a director for longer flights.
+26	What is the daily allowance for international travel?			travel_expenses.txt	The daily allowance is 2,000 rupees for domestic trips and 60 US dollars for international trips.
+27	Can I self-declare small travel expenses when I lose the receipt?			travel_expenses.txt	Claims without receipts are rejected, except for expenses under 500 rupees, which can be self-declared.
+28	How long was the payment service down in INC-4021?			rca_docs.txt	On 14 September, the payment service was down for 47 minutes.
+29	What caused the smaller database connection pool in INC-4021?			rca_docs.txt	The configuration change reduced the database connection pool from 200 to 20 connections.
+30	And how soon are they paid after approval?	When should I submit travel claims?	How soon are approved travel expense claims reimbursed?	travel_expenses.txt	Approved claims are reimbursed within 7 working days.
+31	Can I carry those days forward?	How many days of casual leave do I get?	Can I carry forward casual leave days?	leave_policy.txt	Casual leave must be applied at least one day in advance and cannot be carried forward.
+32	And who approves it if I want it full time?	Can I work from home?	Who approves fully remote work?	hr_docs.txt	Fully remote work needs approval from the HR director.
+33	What is the monthly home internet reimbursement limit?				
+34	Is there a cap on the number of paid volunteering days?				
+35	How many stock options do new hires get?				
+36	What is the hotel reimbursement limit in euros for Berlin?				
+37	Which dental clinics are on the insurance network?				
+38	What database engine was used in INC-4021?				
+39	Can I receive that bonus for an intern referral?	How much is the employee referral bonus?	Can I receive the employee referral bonus for referring an intern?		
+40	How long must I wait after taking parental leave before applying for a promotion?				

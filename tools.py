@@ -2,7 +2,7 @@ from datetime import datetime
 import json
 import requests
 
-from rag import search
+from policy import default_knowledge_base
 from utilities.utilities import log
 
 def get_current_time() :
@@ -19,25 +19,10 @@ def get_user_city():
     return "Delhi"
 
 def search_knowledge_base(query):
-    result = search(query, top_k=3)
-    if not result:
-        return "No relevant information found in the knowledge base."
-    
-    blocks = []
- 
-    for r in result:
-        log(f"   ↳{r['score']:.2f}, Source: {r['source']}, Size: {r['size']} characters")
-        log(f"   ↳{r['text']}")
-        
-        filename = r['source']
-        chunk_id = r['chunk_id']
-        text = r['text']
-
-        header = f"Source: {filename}, Chunk ID: {chunk_id}\n"
-        block = f"{header}\n{text}"
-        blocks.append(block)
-
-    return "\n\n".join(blocks)
+    results = default_knowledge_base().search(query)
+    return "\n\n".join(
+        f"{result['citation_id']}\n{result['text']}" for result in results
+    ) or "No relevant information found in the knowledge base."
 
 
 TOOLS = [

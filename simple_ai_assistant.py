@@ -1,8 +1,9 @@
 # Standard library imports
 import os
+import re
 
 # Third-party imports
-from openai import OpenAI
+from openai import OpenAI, OpenAIError
 from dotenv import load_dotenv
 from types import SimpleNamespace
 
@@ -10,31 +11,37 @@ from types import SimpleNamespace
 from tools import TOOLS, run_tool
 from utilities.utilities import log
 from memory import list_chats, load_chat, save_chat
+from policy import (
+    PROVIDER_ERROR,
+    answer_question,
+    complete_with,
+    default_knowledge_base,
+    format_answer,
+    is_follow_up,
+    is_policy_question,
+    lookup_policy_fact,
+    policy_text,
+)
 
 
 
 load_dotenv()
 MAX_STEP=5
 
-print("Starting AI assistant...", flush=True)
+print("Starting AI assistant. Ask a general or company policy question.", flush=True)
 
 client = OpenAI(
     base_url=os.getenv("BASE_URL"),
     api_key=os.getenv("API_KEY"),
+    timeout=15,
+    max_retries=0,
 )
 
 SYSTEM_MESSAGE = {
     "role": "system",
     "content": (
-        "You are a helpful, humble assistant for Zorvex Technologies employees. "
-        "Answer general questions (programming, science, advice) from your own knowledge. "
-        "Use get_current_time, get_city_weather and get_user_city only for the current time, the weather, or the user's city. "
-        "For ANY question about Zorvex policies, benefits, leave, medical cover, HR, hiring, tech processes, incident reports or travel expenses, "
-        "you MUST first call search_knowledge_base. "
-        "Answer company questions ONLY from the text that search_knowledge_base returns. Do not use outside knowledge for company facts. "
-        "After the answer, cite the source like (leave_policy.txt #3). "
-        "If the returned text does not contain the answer, say exactly: I could not find this in the knowledge base. "
-        "Keep answers under 100 words."
+        "Answer general questions and use the time and weather tools when needed. "
+        "For internal company questions, ask the user to prefix the question with /policy."
     ),
 }
 
@@ -45,7 +52,7 @@ def stream_chat(history):
     stream = client.chat.completions.create(
             model=os.getenv("MODEL"),
             messages=history,
-            tools=TOOLS,
+            tools=[tool for tool in TOOLS if tool["function"]["name"] != "search_knowledge_base"],
             stream=True,
         )
 
@@ -54,7 +61,7 @@ def stream_chat(history):
     label_printed = False
 
     #Streaming started
-    try:
+    with stream:
         for chunk in stream:
             if not chunk.choices:
                 continue
@@ -82,10 +89,6 @@ def stream_chat(history):
                 if tc.function and tc.function.arguments:
                     obj.function.arguments += tc.function.arguments
 
-    except KeyboardInterrupt:
-        print("\n {KeyboardInterrupt} Stopping the stream...")
-        calls = {}
-    
     if label_printed:
         print()  # Move to the next line after the assistant's response
 
@@ -197,15 +200,75 @@ while True:
         print(f"Resumed: {picked_chat['title']} ({len(data['messages'])} messages)")
         continue
 
-    messages.append({
-        "role": "user",
-        "content": user_input
-    })
+    if command in {"/general", "/policy"}:
+        print(f"Usage: {command} <question>")
+        continue
+
+    general_text = user_input[9:].lstrip() if command.startswith("/general ") else user_input
+    greeting = re.fullmatch(
+        r"(?:(?:hi|hey|hello)[\s,!.]*|(?:(?:hi|hey|hello)[\s,!.]+)?how (?:are you|are you doing|is it going)[\s,?!.]*)",
+        general_text,
+        re.IGNORECASE,
+    )
+    previous_user = next(
+        (message["content"] for message in reversed(messages) if message["role"] == "user"),
+        "",
+    )
+    previous_policy = policy_text(previous_user) if is_policy_question(previous_user) else None
+    policy_question = is_policy_question(user_input) or (
+        previous_policy and not command.startswith("/general ") and is_follow_up(user_input)
+    )
+
+    if greeting or policy_question:
+        if greeting:
+            reply = "Hi! I’m doing well, thanks for asking. How can I help?"
+        else:
+            question = policy_text(user_input)
+            try:
+                evidence = lookup_policy_fact(question)
+                if not evidence:
+                    print("Checking the company knowledge base…", flush=True)
+                    evidence = answer_question(
+                        question,
+                        lambda query: default_knowledge_base().search(query),
+                        lambda instruction, data: complete_with(client, instruction, data),
+                        previous_policy,
+                    )
+                reply = format_answer(evidence)
+            except KeyboardInterrupt:
+                print("\nRequest cancelled.")
+                continue
+            except (OpenAIError, OSError, ValueError) as error:
+                log(f"Policy request failed: {type(error).__name__}")
+                print("🤖 Assistant: " + PROVIDER_ERROR)
+                continue
+
+        print("🤖 Assistant: " + reply)
+        messages.extend([
+            {"role": "user", "content": user_input},
+            {"role": "assistant", "content": reply},
+        ])
+        chat_file_path = save_chat(chat_file_path, messages[1:])
+        continue
+
+    turn_start = len(messages)
+    messages.append({"role": "user", "content": user_input})
 
     # Chain tool calls
     for step in range(MAX_STEP):
 
-        full_response, tool_calls = stream_chat(messages)
+        try:
+            history = messages[:-1] + [{"role": "user", "content": general_text}] if step == 0 else messages
+            full_response, tool_calls = stream_chat(history)
+        except KeyboardInterrupt:
+            del messages[turn_start:]
+            print("\nRequest cancelled.")
+            break
+        except OpenAIError as error:
+            del messages[turn_start:]
+            log(f"Chat request failed: {type(error).__name__}")
+            print("\n🤖 Assistant: The chat service did not respond. Check your model server and try again.")
+            break
 
         # No more tool calls: final answer
         if not tool_calls:
@@ -235,6 +298,9 @@ while True:
             "content": fallback
         })
         print("🤖 Assistant: " + fallback)
+        continue
+
+    if len(messages) == turn_start:
         continue
 
     # Display final answer
