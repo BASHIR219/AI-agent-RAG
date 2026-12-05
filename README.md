@@ -1,77 +1,45 @@
 # Simple AI Assistance
 
-A small Python project with two parts:
+A Python command-line assistant for asking questions about the Zorvex Technologies knowledge base. It streams replies, searches the included policy documents, and saves conversations locally so you can resume them later.
 
-1. **AI assistant** (`simple_ai_assistant.py`): a command-line chat agent with streaming responses and tool calling. It can chain up to 5 tool calls per question.
-2. **Chunk search** (`code snippets/chunk_search.py`): a simple RAG building block. It splits `.txt` files into chunks, creates embeddings, caches them in a JSON file, and finds the most relevant chunks for a query using cosine similarity.
+## Quick start
 
-It works with any OpenAI-compatible API through a custom `BASE_URL`.
-
-## Project structure
-
-```
-Simple-AI-Assistance/
-├── simple_ai_assistant.py   # CLI chat agent
-├── tools.py                 # Tool definitions (TOOLS) and run_tool()
-├── utilities/
-│   └── utilities.py         # Helpers such as log()
-├── code snippets/
-│   └── chunk_search.py      # Embedding-based chunk search
-├── .env                     # Your settings (not committed)
-├── .env.example             # Template for .env
-└── requirements.txt
-```
-
-## Setup
+Use Python 3.11 and run these commands from the repository root:
 
 ```bash
-python3 -m venv .venv
+python3.11 -m venv .venv
 source .venv/bin/activate
-pip install openai python-dotenv numpy
+python -m pip install -r requirements.txt
+cp .env.example .env
 ```
 
-Create a `.env` file (copy from `.env.example`) and fill it in:
+On Windows PowerShell, use `py -3.11` to create the environment, `.venv\Scripts\Activate.ps1` to activate it, and `Copy-Item .env.example .env` to copy the template.
 
-```env
-BASE_URL=https://your-provider.example/v1
-API_KEY=your-api-key
-MODEL=your-chat-model
-EMBEDDING_MODEL=your-embedding-model
-KB_FOLDER=knowledge_base
-VECTOR_STORE_FILE=vector_store.json
-```
-
-## Usage
-
-**Run the assistant**
+In `.env`, set `BASE_URL`, `API_KEY`, `MODEL`, and `EMBEDDING_MODEL` for your provider. You need a provider that supports OpenAI-compatible streaming chat completions with tool calling and an embeddings endpoint. The remaining defaults use the included documents and keep generated data local.
 
 ```bash
-python3 simple_ai_assistant.py
+python simple_ai_assistant.py
 ```
 
-Type your question at the prompt. Type `exit`, `bye`, `goodbye` or `quit` to leave.
+On first launch, the assistant sends the included policy passages to the configured embeddings endpoint and writes the vectors to `vector_store.json`. Later launches reuse the cache. Delete that generated file and restart after editing the documents or switching embedding models.
 
-**Run chunk search**
+## Try it
 
-1. Put your `.txt` files in the folder set as `KB_FOLDER`.
-2. Run:
+Ask “What does the leave policy say about annual leave?” or “What does the travel policy say about expense reimbursement?” The assistant is prompted to cite policy answers using the document filename and chunk ID, and to say when the excerpts don't answer the question.
 
-```bash
-python3 "code snippets/chunk_search.py"
-```
-
-The first run creates embeddings and saves them to `VECTOR_STORE_FILE`. Later runs load the saved file. If you change the knowledge base, delete the vector store file so it is rebuilt.
+- `/new` starts a new conversation.
+- `/chats` lists saved conversations.
+- `/resume` opens a saved conversation.
+- `quit` exits the assistant.
 
 ## How it works
 
-- **Assistant:** sends the conversation to the model with the tool list. If the model asks for a tool, the tool runs, its result is added to the conversation, and the model continues until it gives a final answer or reaches the step limit.
-- **Chunk search:** each blank-line-separated section of a document becomes a chunk. Chunks and queries are embedded, and the top matches are ranked by cosine similarity.
+- `simple_ai_assistant.py` streams model responses and handles up to five rounds of tool calls.
+- `tools.py` exposes knowledge-base search, time, and weather tools to the model.
+- `rag.py` splits the text documents in `knowledge_base/` into sections and returns the three passages with the highest cosine similarity to the query.
+- `memory.py` stores and reloads conversations from `CHAT_FOLDER`.
+- `code snippets/` contains standalone experiments, including a Chroma example.
 
-## Notes
+Search currently returns the top passages without a relevance cutoff. The model writes the citations and decides whether the retrieved text supports an answer.
 
-- Never commit `.env` or share your API key.
-- The system prompt limits answers to under 20 words. Edit it in `simple_ai_assistant.py` to change that.
-
-## Roadmap
-
-- Use `search()` from chunk search as a tool in the assistant, so answers come from your documents.
+The local configuration, chat history, vector cache, and experimental Chroma database are ignored by Git. Keep your provider key in `.env`.

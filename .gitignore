@@ -15,6 +15,8 @@ __pycache__/
 # Generated vector store / caches
 *.json.tmp
 vector_store.json
+/chroma_db/
+/chat_history/
 
 # macOS / editors
 .DS_Store
